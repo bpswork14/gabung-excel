@@ -2149,10 +2149,12 @@
                     Papa.parse(file, {
                         skipEmptyLines: true,
                         complete: function (results) {
-                            const jsonData = results.data;
+                            let jsonData = results.data;
                             if (jsonData.length === 0) {
                                 return reject(new Error(`"${file.name}" kosong, dilewati.`));
                             }
+                            // Pastikan seluruh sel berformat teks
+                            jsonData = jsonData.map(row => (row || []).map(cell => cell === null || cell === undefined ? '' : String(cell)));
                             resolve({
                                 name: file.name,
                                 size: file.size,
@@ -2172,10 +2174,42 @@
                 reader.onload = e => {
                     try {
                         const data = new Uint8Array(e.target.result);
-                        const wb = XLSX.read(data, { type: 'array', cellDates: true });
+                        const wb = XLSX.read(data, { type: 'array', cellDates: false });
                         const sheetName = wb.SheetNames[0];
                         const ws = wb.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                        const ref = ws['!ref'];
+
+                        if (!ref) {
+                            return reject(new Error(`"${file.name}" kosong, dilewati.`));
+                        }
+
+                        // Baca langsung dari sel worksheet menggunakan cell.w (teks tampilan Excel)
+                        // agar nilai seperti "1,1,1" yang tersimpan sebagai serial tanggal 36892
+                        // tetap terbaca persis seperti yang tampil di Excel.
+                        const range = XLSX.utils.decode_range(ref);
+                        const jsonData = [];
+
+                        for (let R = range.s.r; R <= range.e.r; R++) {
+                            const row = [];
+                            for (let C = range.s.c; C <= range.e.c; C++) {
+                                const cellAddr = XLSX.utils.encode_cell({ r: R, c: C });
+                                const cell = ws[cellAddr];
+                                if (!cell) {
+                                    row.push('');
+                                } else if (cell.t === 's' || cell.t === 'str') {
+                                    // Sel bertipe string/formula-string — langsung ambil value
+                                    row.push(cell.v != null ? String(cell.v) : '');
+                                } else if (cell.w !== undefined && cell.w !== null) {
+                                    // Gunakan teks tampilan Excel (cell.w) — menjaga "1,1,1", tanggal, dsb.
+                                    row.push(cell.w);
+                                } else if (cell.v !== undefined && cell.v !== null) {
+                                    row.push(String(cell.v));
+                                } else {
+                                    row.push('');
+                                }
+                            }
+                            jsonData.push(row);
+                        }
 
                         if (jsonData.length === 0) {
                             return reject(new Error(`"${file.name}" kosong, dilewati.`));
@@ -2420,7 +2454,7 @@
                             const newRow = colMap.map(colIdx => {
                                 if (colIdx === -1) return '';
                                 const val = row[colIdx];
-                                return val !== undefined && val !== null ? val : '';
+                                return val !== undefined && val !== null ? String(val) : '';
                             });
 
                             mergedData.push(newRow);
@@ -2436,16 +2470,16 @@
                                 const valB = b[idx];
                                 const numA = parseFloat(valA);
                                 const numB = parseFloat(valB);
-                                const isNumA = !isNaN(numA) && String(valA).trim() !== '';
-                                const isNumB = !isNaN(numB) && String(valB).trim() !== '';
+                                const isNumA = !isNaN(numA) && String(numA) === String(valA).trim();
+                                const isNumB = !isNaN(numB) && String(numB) === String(valB).trim();
 
                                 if (isNumA && isNumB) {
                                     if (numA !== numB) return numA - numB;
                                 } else {
-                                    const strA = String(valA || '').toLowerCase();
-                                    const strB = String(valB || '').toLowerCase();
-                                    if (strA < strB) return -1;
-                                    if (strA > strB) return 1;
+                                    const strA = String(valA || '');
+                                    const strB = String(valB || '');
+                                    const cmp = strA.localeCompare(strB, 'id', { numeric: true, sensitivity: 'base' });
+                                    if (cmp !== 0) return cmp;
                                 }
                             }
                             return 0;
@@ -2519,9 +2553,7 @@
                 html += '<tr>';
                 html += `<td style="color:var(--text-muted);font-size:11px;">${i + 1}</td>`;
                 row.forEach(cell => {
-                    const val = cell instanceof Date
-                        ? cell.toLocaleDateString('id-ID')
-                        : String(cell);
+                    const val = cell === null || cell === undefined ? '' : String(cell);
                     html += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
                 });
                 html += '</tr>';
@@ -3308,7 +3340,9 @@
 
         // ─── Create Pure Text Worksheet (Guarantees No Scientific E) ─
         function createTextSheet(aoaRows) {
-            const ws = XLSX.utils.aoa_to_sheet(aoaRows, { cellDates: false });
+            // Pastikan seluruh baris dan sel merupakan teks string murni
+            const safeRows = aoaRows.map(row => (row || []).map(cell => cell === null || cell === undefined ? '' : String(cell)));
+            const ws = XLSX.utils.aoa_to_sheet(safeRows, { cellDates: false });
             const range = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : null;
             if (range) {
                 const numCols = range.e.c - range.s.c + 1;
@@ -3402,13 +3436,11 @@
                             const compositeKey = keyParts.join(' - ');
                             const fileKey = keyParts.map(p => sanitizeForFilename(p) || 'KOSONG').join('_');
 
-                            // Standardize row - FORCE TO STRING (TEXT) to avoid scientific notation E!
+                            // Standardize row - FORCE TO STRING (TEXT) to avoid scientific notation E & unwanted date conversion!
                             const standardizedRow = colMap.map(colIdx => {
                                 if (colIdx === -1) return '';
                                 const val = row[colIdx];
-                                if (val === undefined || val === null) return '';
-                                if (val instanceof Date) return val.toLocaleDateString('id-ID');
-                                return String(val); // Always text string!
+                                return val !== undefined && val !== null ? String(val) : '';
                             });
 
                             if (!groupsMap.has(compositeKey)) {
@@ -3668,9 +3700,7 @@
                 html += '<tr>';
                 html += `<td style="color:var(--text-muted); font-size:11px;">${i + 1}</td>`;
                 row.forEach(cell => {
-                    const val = cell instanceof Date
-                        ? cell.toLocaleDateString('id-ID')
-                        : String(cell);
+                    const val = cell === null || cell === undefined ? '' : String(cell);
                     html += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
                 });
                 html += '</tr>';

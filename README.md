@@ -35,8 +35,9 @@ Aplikasi web modern berbasis client-side untuk mengolah data file Excel (.xlsx, 
 - **Edit Nama File Hasil Satuan di Tabel**:
   - Tombol edit pensil pada setiap baris hasil split untuk mengubah nama file output individual secara langsung (*inline edit*) sebelum diunduh.
   - File ZIP maupun unduhan satuan otomatis mengikuti nama file yang telah diedit.
-- **Tipe Data Output Teks Murni (Anti Notasi E 🛡️)**:
-  - Seluruh kolom dan sel pada file output (.xlsx) diatur bertipe **teks murni (`text format` `@`)**.
+- **Tipe Data Output Teks Murni (Anti Notasi E & Anti Konversi Tanggal 🛡️)**:
+  - Seluruh pembacaan berkas (upload), penggabungan, pemisahan, dan ekspor (.xlsx & .csv) diatur bertipe **teks murni (`text format` `@`)**.
+  - Mencegah sel dengan format kode seperti `1,1,1`, kode rincian/klasifikasi, atau angka acuan terkonversi otomatis menjadi tanggal.
   - Menjamin angka berdigit panjang (seperti NIK 16 digit, nomor KK, nomor telepon/HP, ID pelanggan, barcode) **tidak berubah menjadi notasi ilmiah `E`** (misal `3.201E+15`) dan angka 0 di depan tetap aman terjaga.
 - **Fleksibilitas Pemotongan Karakter**:
   - Ambil sejumlah digit/karakter dari kiri (contoh: 2 digit kode provinsi, 4 digit kode kecamatan).
