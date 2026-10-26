@@ -2141,6 +2141,32 @@
             fileInput.value = '';
         });
 
+        // Ubah angka menjadi string utuh tanpa notasi ilmiah (E)
+        function numberToPlainString(num) {
+            if (!isFinite(num)) return String(num);
+            let str = String(num);
+            if (!/e/i.test(str)) return str;
+
+            const negative = num < 0;
+            if (negative) str = str.slice(1);
+            const [mantissa, expPart] = str.toLowerCase().split('e');
+            const exp = parseInt(expPart, 10);
+            let [intPart, fracPart = ''] = mantissa.split('.');
+            let digits = intPart + fracPart;
+            let pointPos = intPart.length + exp;
+
+            let result;
+            if (pointPos <= 0) {
+                result = '0.' + '0'.repeat(-pointPos) + digits;
+            } else if (pointPos >= digits.length) {
+                result = digits + '0'.repeat(pointPos - digits.length);
+            } else {
+                result = digits.slice(0, pointPos) + '.' + digits.slice(pointPos);
+            }
+            result = result.replace(/^0+(?=\d)/, '');
+            return (negative ? '-' : '') + result;
+        }
+
         function readFileAsync(file) {
             return new Promise((resolve, reject) => {
                 const ext = file.name.split('.').pop().toLowerCase();
@@ -2199,6 +2225,11 @@
                                 } else if (cell.t === 's' || cell.t === 'str') {
                                     // Sel bertipe string/formula-string — langsung ambil value
                                     row.push(cell.v != null ? String(cell.v) : '');
+                                } else if (cell.t === 'n' && typeof cell.v === 'number' &&
+                                    (cell.w === undefined || cell.w === null || /\d[eE][+-]?\d/.test(cell.w))) {
+                                    // Angka yang tampil dalam notasi ilmiah (mis. "3.20101E+15")
+                                    // diubah ke angka utuh tanpa "E".
+                                    row.push(numberToPlainString(cell.v));
                                 } else if (cell.w !== undefined && cell.w !== null) {
                                     // Gunakan teks tampilan Excel (cell.w) — menjaga "1,1,1", tanggal, dsb.
                                     row.push(cell.w);
