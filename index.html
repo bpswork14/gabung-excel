@@ -1092,6 +1092,160 @@
             gap: 8px;
         }
 
+        /* Draggable / Reorderable Preview Columns */
+        .col-reorder-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .col-reorder-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            background: rgba(79, 124, 255, 0.08);
+            border: 1px solid rgba(79, 124, 255, 0.22);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .btn-reset-cols {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--warning);
+            background: var(--warning-bg);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .btn-reset-cols:hover {
+            background: rgba(251, 191, 36, 0.2);
+            border-color: var(--warning);
+        }
+
+        th.th-draggable {
+            cursor: grab;
+            user-select: none;
+            position: relative;
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        th.th-draggable:hover {
+            background: #141c30;
+            color: var(--text-primary);
+        }
+
+        th.th-draggable:active {
+            cursor: grabbing;
+        }
+
+        th.th-draggable.col-dragging {
+            opacity: 0.4;
+            background: rgba(79, 124, 255, 0.14);
+        }
+
+        th.th-draggable.col-drop-left {
+            box-shadow: inset 3px 0 0 0 var(--accent);
+            background: rgba(79, 124, 255, 0.14);
+        }
+
+        th.th-draggable.col-drop-right {
+            box-shadow: inset -3px 0 0 0 var(--accent);
+            background: rgba(79, 124, 255, 0.14);
+        }
+
+        th.th-draggable.col-just-moved {
+            animation: colFlashTh 0.65s ease;
+        }
+
+        td.col-just-moved {
+            animation: colFlashTd 0.65s ease;
+        }
+
+        @keyframes colFlashTh {
+            0% { background: rgba(79, 124, 255, 0.35); color: #fff; }
+            100% { background: var(--bg-input); }
+        }
+
+        @keyframes colFlashTd {
+            0% { background: rgba(79, 124, 255, 0.22); }
+            100% { background: transparent; }
+        }
+
+        .th-col-inner {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .th-grip {
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            opacity: 0.65;
+            transition: opacity 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        th.th-draggable:hover .th-grip {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        .th-move-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            margin-left: 4px;
+            opacity: 0.45;
+            transition: opacity 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        th.th-draggable:hover .th-move-btns,
+        .th-move-btns:focus-within {
+            opacity: 1;
+        }
+
+        .th-move-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 0;
+            transition: all 0.15s ease;
+        }
+
+        .th-move-btn:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: #fff;
+            background: var(--accent);
+        }
+
+        .th-move-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
         .badge-split-key {
             display: inline-block;
             font-family: 'Consolas', monospace;
@@ -1598,6 +1752,21 @@
                         </svg>
                         Pratinjau Hasil Gabungan
                     </div>
+                    <div class="col-reorder-toolbar">
+                        <span class="col-reorder-hint">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="5 9 2 12 5 15"/><polyline points="19 9 22 12 19 15"/>
+                                <line x1="2" y1="12" x2="22" y2="12"/>
+                            </svg>
+                            Seret kolom atau klik ‹ › untuk geser urutan
+                        </span>
+                        <button type="button" class="btn-reset-cols" id="btnResetMergeCols" onclick="resetMergeColumnOrder()" style="display:none;" title="Kembalikan urutan kolom seperti semula">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                            </svg>
+                            Reset Urutan
+                        </button>
+                    </div>
                 </div>
                 <div class="table-wrapper" id="tableWrapper"></div>
 
@@ -2016,6 +2185,21 @@
                             </svg>
                             Pratinjau Isi: <span id="splitDetailGroupName" style="color:var(--accent); font-weight:700;"></span>
                         </div>
+                        <div class="col-reorder-toolbar">
+                            <span class="col-reorder-hint">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="5 9 2 12 5 15"/><polyline points="19 9 22 12 19 15"/>
+                                    <line x1="2" y1="12" x2="22" y2="12"/>
+                                </svg>
+                                Seret kolom atau klik ‹ › (berlaku ke semua file split)
+                            </span>
+                            <button type="button" class="btn-reset-cols" id="btnResetSplitCols" onclick="resetSplitColumnOrder()" style="display:none;" title="Kembalikan urutan kolom seperti semula">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/>
+                                </svg>
+                                Reset Urutan
+                            </button>
+                        </div>
                     </div>
                     <div class="table-wrapper" id="splitDetailTableWrapper"></div>
                 </div>
@@ -2034,6 +2218,7 @@
         let mergedData = [];          // [[...], ...]
         let mergedReady = false;
         let sortColumnsIdx = [];      // number[]
+        let mergeColOrder = [];       // number[] (maps current col pos -> original col index)
 
         // ─── State: Split Excel ──────────────────────────────────────
         let splitUploadedFiles = [];   // { name, size, data: [[...], ...], sheetName }
@@ -2045,6 +2230,10 @@
         let selectedSplitPreviewKey = null;
         let splitHeaderRow = 1;        // 1-indexed (nomor baris header)
         let splitDataStartRow = 2;     // 1-indexed (nomor baris awal data)
+        let splitColOrder = [];        // number[] (maps current col pos -> original col index)
+
+        // Shared drag state for column reordering
+        let dragColContext = null;     // { mode: 'merge' | 'split', fromIdx: number }
 
         // ─── DOM References ──────────────────────────────────────────
         // Header
@@ -2423,6 +2612,7 @@
             }
             mergedReady = false;
             mergedData = [];
+            mergeColOrder = [];
             previewSection.style.display = 'none';
             updateUI();
         }
@@ -2432,6 +2622,7 @@
             referenceColumns = [];
             sortColumnsIdx = [];
             mergedData = [];
+            mergeColOrder = [];
             mergedReady = false;
             previewSection.style.display = 'none';
             unlockUpload();
@@ -2453,6 +2644,7 @@
             referenceColumns = [];
             sortColumnsIdx = [];
             mergedData = [];
+            mergeColOrder = [];
             mergedReady = false;
             previewSection.style.display = 'none';
             unlockUpload();
@@ -2518,6 +2710,7 @@
                         mergedData = [header, ...dataRows];
                     }
 
+                    mergeColOrder = referenceColumns.map((_, i) => i);
                     mergedReady = true;
                     renderPreview();
                     updateMergeFilenamePreview();
@@ -2565,9 +2758,159 @@
             }
         }
 
-        function renderPreview() {
+        // ─── Column Reorder Helpers (Merge & Split Preview) ──────────
+        function isColOrderModified(colOrder) {
+            return colOrder.some((origIdx, pos) => origIdx !== pos);
+        }
+
+        function reorderRowsColumn(rows, fromIdx, toIdx) {
+            if (fromIdx === toIdx) return;
+            const maxIdx = Math.max(fromIdx, toIdx);
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r];
+                if (!row) continue;
+                while (row.length <= maxIdx) {
+                    row.push('');
+                }
+                const [moved] = row.splice(fromIdx, 1);
+                row.splice(toIdx, 0, moved);
+            }
+        }
+
+        function resetRowsColumnOrder(rows, colOrder) {
+            const n = colOrder.length;
+            for (let r = 0; r < rows.length; r++) {
+                const row = rows[r];
+                if (!row) continue;
+                const restored = new Array(n);
+                for (let pos = 0; pos < n; pos++) {
+                    restored[colOrder[pos]] = row[pos] !== undefined ? row[pos] : '';
+                }
+                rows[r] = restored;
+            }
+        }
+
+        function buildDraggableHeaderCell(label, colIdx, totalCols, mode, isHighlighted) {
+            const moveFn = mode === 'merge' ? 'moveMergeColumn' : 'moveSplitColumn';
+            const isFirst = colIdx === 0;
+            const isLast = colIdx === totalCols - 1;
+            return `
+                <th class="th-draggable${isHighlighted ? ' col-just-moved' : ''}"
+                    draggable="true"
+                    data-col-idx="${colIdx}"
+                    data-reorder-mode="${mode}"
+                    title="Seret untuk menggeser kolom '${escapeHtml(label)}'">
+                    <div class="th-col-inner">
+                        <span class="th-grip" aria-hidden="true">
+                            <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor">
+                                <circle cx="5" cy="3" r="1.4"/><circle cx="11" cy="3" r="1.4"/>
+                                <circle cx="5" cy="8" r="1.4"/><circle cx="11" cy="8" r="1.4"/>
+                                <circle cx="5" cy="13" r="1.4"/><circle cx="11" cy="13" r="1.4"/>
+                            </svg>
+                        </span>
+                        <span>${escapeHtml(label)}</span>
+                        <span class="th-move-btns">
+                            <button type="button" class="th-move-btn" draggable="false"
+                                ${isFirst ? 'disabled' : ''}
+                                onclick="event.stopPropagation(); ${moveFn}(${colIdx}, ${colIdx - 1})"
+                                title="Geser kolom ke kiri">&lsaquo;</button>
+                            <button type="button" class="th-move-btn" draggable="false"
+                                ${isLast ? 'disabled' : ''}
+                                onclick="event.stopPropagation(); ${moveFn}(${colIdx}, ${colIdx + 1})"
+                                title="Geser kolom ke kanan">&rsaquo;</button>
+                        </span>
+                    </div>
+                </th>
+            `;
+        }
+
+        function bindColumnDragEvents(containerEl, mode) {
+            const ths = containerEl.querySelectorAll('th.th-draggable');
+            const clearIndicators = () => {
+                ths.forEach(el => el.classList.remove('col-drop-left', 'col-drop-right'));
+            };
+
+            ths.forEach(th => {
+                th.addEventListener('dragstart', e => {
+                    if (e.target && e.target.closest && e.target.closest('.th-move-btn')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    const fromIdx = parseInt(th.dataset.colIdx, 10);
+                    dragColContext = { mode, fromIdx };
+                    th.classList.add('col-dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(fromIdx));
+                });
+
+                th.addEventListener('dragover', e => {
+                    if (!dragColContext || dragColContext.mode !== mode) return;
+                    const targetIdx = parseInt(th.dataset.colIdx, 10);
+                    if (targetIdx === dragColContext.fromIdx) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    clearIndicators();
+                    if (dragColContext.fromIdx < targetIdx) {
+                        th.classList.add('col-drop-right');
+                    } else {
+                        th.classList.add('col-drop-left');
+                    }
+                });
+
+                th.addEventListener('dragleave', () => {
+                    th.classList.remove('col-drop-left', 'col-drop-right');
+                });
+
+                th.addEventListener('drop', e => {
+                    if (!dragColContext || dragColContext.mode !== mode) return;
+                    e.preventDefault();
+                    const toIdx = parseInt(th.dataset.colIdx, 10);
+                    const fromIdx = dragColContext.fromIdx;
+                    clearIndicators();
+                    dragColContext = null;
+                    if (fromIdx !== toIdx) {
+                        if (mode === 'merge') {
+                            moveMergeColumn(fromIdx, toIdx);
+                        } else {
+                            moveSplitColumn(fromIdx, toIdx);
+                        }
+                    }
+                });
+
+                th.addEventListener('dragend', () => {
+                    th.classList.remove('col-dragging');
+                    clearIndicators();
+                    dragColContext = null;
+                });
+            });
+        }
+
+        function moveMergeColumn(fromIdx, toIdx) {
+            if (!mergedReady || mergedData.length === 0) return;
+            const totalCols = mergedData[0].length;
+            if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= totalCols || toIdx >= totalCols) return;
+
+            const colName = String(mergedData[0][fromIdx] || `Kolom ${fromIdx + 1}`);
+            reorderRowsColumn(mergedData, fromIdx, toIdx);
+            const [movedOrder] = mergeColOrder.splice(fromIdx, 1);
+            mergeColOrder.splice(toIdx, 0, movedOrder);
+
+            renderPreview(toIdx);
+            showToast(`Kolom "${colName}" digeser ke posisi ${toIdx + 1}.`, 'info');
+        }
+
+        function resetMergeColumnOrder() {
+            if (!mergedReady || mergedData.length === 0 || !isColOrderModified(mergeColOrder)) return;
+            resetRowsColumnOrder(mergedData, mergeColOrder);
+            mergeColOrder = mergedData[0].map((_, i) => i);
+            renderPreview();
+            showToast('Urutan kolom dikembalikan seperti semula.', 'info');
+        }
+
+        function renderPreview(highlightColIdx = -1) {
             if (mergedData.length === 0) return;
 
+            const prevScrollLeft = tableWrapper.scrollLeft;
             const maxPreview = 100;
             const headers = mergedData[0];
             const dataRows = mergedData.slice(1, maxPreview + 1);
@@ -2575,17 +2918,18 @@
 
             let html = '<table><thead><tr>';
             html += '<th>#</th>';
-            headers.forEach(h => {
-                html += `<th>${escapeHtml(String(h))}</th>`;
+            headers.forEach((h, cIdx) => {
+                html += buildDraggableHeaderCell(String(h), cIdx, headers.length, 'merge', cIdx === highlightColIdx);
             });
             html += '</tr></thead><tbody>';
 
             dataRows.forEach((row, i) => {
                 html += '<tr>';
                 html += `<td style="color:var(--text-muted);font-size:11px;">${i + 1}</td>`;
-                row.forEach(cell => {
+                row.forEach((cell, cIdx) => {
                     const val = cell === null || cell === undefined ? '' : String(cell);
-                    html += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+                    const cls = cIdx === highlightColIdx ? ' class="col-just-moved"' : '';
+                    html += `<td${cls} title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
                 });
                 html += '</tr>';
             });
@@ -2593,10 +2937,17 @@
             html += '</tbody></table>';
             html += `<div class="preview-info">
                 <span>Menampilkan ${Math.min(maxPreview, totalRows)} dari ${totalRows} baris</span>
-                <span>${headers.length} kolom</span>
+                <span>${headers.length} kolom${isColOrderModified(mergeColOrder) ? ' &bull; <strong style="color:var(--accent);">Urutan diubah</strong>' : ''}</span>
             </div>`;
 
             tableWrapper.innerHTML = html;
+            tableWrapper.scrollLeft = prevScrollLeft;
+            bindColumnDragEvents(tableWrapper, 'merge');
+
+            const resetBtn = document.getElementById('btnResetMergeCols');
+            if (resetBtn) {
+                resetBtn.style.display = isColOrderModified(mergeColOrder) ? 'inline-flex' : 'none';
+            }
         }
 
         function downloadResult() {
@@ -2830,6 +3181,7 @@
             }
             splitReady = false;
             splitGroups = [];
+            splitColOrder = [];
             splitResultSection.style.display = 'none';
             splitGroupDetailSection.style.display = 'none';
             updateSplitUI();
@@ -2840,6 +3192,7 @@
             splitRefColumns = [];
             splitConfigs = [];
             splitGroups = [];
+            splitColOrder = [];
             splitReady = false;
             editingSplitKey = null;
             splitHeaderRow = 1;
@@ -3499,7 +3852,7 @@
                             keyParts: groupData.keyParts,
                             fileKey: groupData.fileKey,
                             filename: filenameBase,
-                            rows: [headerRow, ...groupData.rows],
+                            rows: [headerRow.slice(), ...groupData.rows],
                             count: groupData.rows.length
                         });
 
@@ -3526,6 +3879,7 @@
                         return 0;
                     });
 
+                    splitColOrder = headerRow.map((_, i) => i);
                     splitReady = true;
                     editingSplitKey = null;
                     dropZoneSplit.classList.add('disabled');
@@ -3707,10 +4061,42 @@
             previewSplitGroup(group.key);
         }
 
-        function previewSplitGroup(key) {
+        function moveSplitColumn(fromIdx, toIdx) {
+            if (!splitReady || splitGroups.length === 0) return;
+            const totalCols = splitGroups[0].rows[0].length;
+            if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= totalCols || toIdx >= totalCols) return;
+
+            const colName = String(splitGroups[0].rows[0][fromIdx] || `Kolom ${fromIdx + 1}`);
+            splitGroups.forEach(group => {
+                reorderRowsColumn(group.rows, fromIdx, toIdx);
+            });
+            const [movedOrder] = splitColOrder.splice(fromIdx, 1);
+            splitColOrder.splice(toIdx, 0, movedOrder);
+
+            if (selectedSplitPreviewKey !== null) {
+                previewSplitGroup(selectedSplitPreviewKey, toIdx, false);
+            }
+            showToast(`Kolom "${colName}" digeser ke posisi ${toIdx + 1} (berlaku ke semua file split).`, 'info');
+        }
+
+        function resetSplitColumnOrder() {
+            if (!splitReady || splitGroups.length === 0 || !isColOrderModified(splitColOrder)) return;
+            splitGroups.forEach(group => {
+                resetRowsColumnOrder(group.rows, splitColOrder);
+            });
+            splitColOrder = splitGroups[0].rows[0].map((_, i) => i);
+
+            if (selectedSplitPreviewKey !== null) {
+                previewSplitGroup(selectedSplitPreviewKey, -1, false);
+            }
+            showToast('Urutan kolom semua file split dikembalikan seperti semula.', 'info');
+        }
+
+        function previewSplitGroup(key, highlightColIdx = -1, shouldScroll = true) {
             const group = splitGroups.find(g => g.key === key);
             if (!group) return;
 
+            const prevScrollLeft = splitDetailTableWrapper.scrollLeft;
             selectedSplitPreviewKey = key;
             renderSplitResultsTable(document.getElementById('splitFilterInput')?.value || '');
 
@@ -3722,17 +4108,18 @@
 
             let html = '<table><thead><tr>';
             html += '<th>#</th>';
-            headers.forEach(h => {
-                html += `<th>${escapeHtml(String(h))}</th>`;
+            headers.forEach((h, cIdx) => {
+                html += buildDraggableHeaderCell(String(h), cIdx, headers.length, 'split', cIdx === highlightColIdx);
             });
             html += '</tr></thead><tbody>';
 
             dataRows.forEach((row, i) => {
                 html += '<tr>';
                 html += `<td style="color:var(--text-muted); font-size:11px;">${i + 1}</td>`;
-                row.forEach(cell => {
+                row.forEach((cell, cIdx) => {
                     const val = cell === null || cell === undefined ? '' : String(cell);
-                    html += `<td title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+                    const cls = cIdx === highlightColIdx ? ' class="col-just-moved"' : '';
+                    html += `<td${cls} title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
                 });
                 html += '</tr>';
             });
@@ -3740,12 +4127,22 @@
             html += '</tbody></table>';
             html += `<div class="preview-info">
                 <span>Menampilkan ${Math.min(maxPreview, group.count)} dari ${group.count} baris</span>
-                <span>${headers.length} kolom</span>
+                <span>${headers.length} kolom${isColOrderModified(splitColOrder) ? ' &bull; <strong style="color:var(--accent);">Urutan diubah</strong>' : ''}</span>
             </div>`;
 
             splitDetailTableWrapper.innerHTML = html;
+            splitDetailTableWrapper.scrollLeft = prevScrollLeft;
+            bindColumnDragEvents(splitDetailTableWrapper, 'split');
+
+            const resetBtn = document.getElementById('btnResetSplitCols');
+            if (resetBtn) {
+                resetBtn.style.display = isColOrderModified(splitColOrder) ? 'inline-flex' : 'none';
+            }
+
             splitGroupDetailSection.style.display = 'block';
-            splitGroupDetailSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            if (shouldScroll) {
+                splitGroupDetailSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
         }
 
         // ─── Download Single Split File (XLSX - Pure Text) ───────────
